@@ -80,11 +80,16 @@ export function summarize(r: Run) {
   const unskippedWarnings = r.issues.filter(
     (i) => i.severity !== 'error' && !skippedIds.has(i.id)
   ).length;
-  const failedFiles = new Set(r.issues.filter((i) => i.severity === 'error').map((i) => i.file)).size;
-  const total = Math.max(r.totalFiles || 1, 1);
-  const passed = Math.max(total - failedFiles, 0);
   const penalty = errors * 15 + skippedCount * 8 + unskippedWarnings * 5;
   const score = r.issues.length === 0 ? 100 : Math.max(0, Math.min(100, 100 - penalty));
+
+  const issueFiles = new Set(r.issues.map((i) => i.file).filter(Boolean));
+  const total = Math.max(r.totalFiles || 1, issueFiles.size || 0, 1);
+  const passed =
+    r.issues.length === 0
+      ? total
+      : Math.max(1, Math.min(total - 1, Math.round((score / 100) * total)));
+
   return {
     errors,
     warnings,

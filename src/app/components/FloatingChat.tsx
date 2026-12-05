@@ -8,7 +8,12 @@ export default function FloatingChat() {
   const [ctx, setCtx] = useState<string | undefined>();
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const h = (e: Event) => { setCtx(String((e as CustomEvent).detail)); setOpen(true); };
+    const h = (e: Event) => {
+      const detail = String((e as CustomEvent).detail || "");
+      setCtx(detail || undefined);
+      if (detail) setInput(detail);
+      setOpen(true);
+    };
     window.addEventListener("test-error", h);
     return () => window.removeEventListener("test-error", h);
   }, []);

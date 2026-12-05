@@ -220,6 +220,7 @@ export default function TestMonitor() {
   }, [projectName, pauseMode, selectedTests, state.fileName, state.uploadedDataUrl]);
 
   function handleOpenChatbotWithError(err: Issue) {
+    setActivePauseError(null);
     window.dispatchEvent(
       new CustomEvent('test-error', {
         detail: `${err.tool} (${err.file || projectName}:${err.line || 1}): ${err.message}`,
@@ -377,7 +378,7 @@ export default function TestMonitor() {
                             onClick={() => handleOpenChatbotWithError(err)}
                             className="mt-2 text-xs font-medium text-teal-600 dark:text-teal-400 hover:underline"
                           >
-                            Ask AI about this error
+                            Ask to AI
                           </button>
                         </div>
                       ))
@@ -432,7 +433,7 @@ export default function TestMonitor() {
                 className="w-full py-3 px-4 bg-gradient-to-r from-teal-500 to-blue-500 hover:from-teal-600 hover:to-blue-600 text-white rounded-lg font-medium transition-all flex items-center justify-center gap-2"
               >
                 <MessageSquare className="w-4 h-4" />
-                Open Chatbot With This Error
+                Ask to AI
               </button>
               <button
                 type="button"

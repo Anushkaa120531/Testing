@@ -70,7 +70,7 @@ export default function UserDashboard() {
         <div className="p-4 sm:p-6 lg:p-8">
           <div className="mb-8">
             <h1 className="text-3xl font-semibold text-gray-900 dark:text-white mb-2">
-              Welcome, {displayName}! 👋
+              Welcome, {displayName}!
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
               Here's what's happening with your projects today.
