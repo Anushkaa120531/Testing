@@ -1,40 +1,51 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { AdminSidebar } from '../../components/AdminSidebar';
 import { Search, Ban, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
-
-const initialUsers = [
-  { id: 1, username: 'john_doe', email: 'john.doe@example.com', lastTest: '2026-04-10', filesTested: 24, status: 'active' },
-  { id: 2, username: 'jane_smith', email: 'jane.smith@example.com', lastTest: '2026-04-09', filesTested: 38, status: 'active' },
-  { id: 3, username: 'bob_wilson', email: 'bob.wilson@example.com', lastTest: '2026-04-08', filesTested: 15, status: 'active' },
-  { id: 4, username: 'alice_brown', email: 'alice.brown@example.com', lastTest: '2026-04-07', filesTested: 42, status: 'active' },
-  { id: 5, username: 'charlie_davis', email: 'charlie.davis@example.com', lastTest: '2026-04-06', filesTested: 19, status: 'active' },
-  { id: 6, username: 'emma_johnson', email: 'emma.johnson@example.com', lastTest: '2026-04-05', filesTested: 31, status: 'active' },
-];
+import { useUser } from '../../contexts/UserContext';
+import { getRuns } from '../../lib/testRun';
 
 export default function UsersManagement() {
+  const { registeredUsers, toggleRegisteredUserStatus } = useUser();
   const [searchTerm, setSearchTerm] = useState('');
-  const [users, setUsers] = useState(initialUsers);
+  const [runStats, setRunStats] = useState<{ count: number; lastDate: string | null }>({
+    count: 0,
+    lastDate: null,
+  });
 
-  const filteredUsers = users.filter(user =>
-    user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchTerm.toLowerCase())
+  const refreshRunStats = useCallback(() => {
+    const runs = getRuns();
+    setRunStats({
+      count: runs.length,
+      lastDate: runs[0]?.date || null,
+    });
+  }, []);
+
+  useEffect(() => {
+    refreshRunStats();
+    window.addEventListener('focus', refreshRunStats);
+    window.addEventListener('storage', refreshRunStats);
+    return () => {
+      window.removeEventListener('focus', refreshRunStats);
+      window.removeEventListener('storage', refreshRunStats);
+    };
+  }, [refreshRunStats]);
+
+  const filteredUsers = registeredUsers.filter(
+    (user) =>
+      user.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const toggleUserStatus = (userId: number) => {
-    setUsers(prevUsers =>
-      prevUsers.map(user =>
-        user.id === userId
-          ? { ...user, status: user.status === 'active' ? 'disabled' : 'active' }
-          : user
-      )
-    );
-    const user = users.find(u => u.id === userId);
-    if (user) {
+  const handleToggle = (userId: string) => {
+    const target = registeredUsers.find((u) => u.id === userId);
+    toggleRegisteredUserStatus(userId);
+    if (target) {
       toast.success(
-        user.status === 'active' 
-          ? `User ${user.username} has been disabled` 
-          : `User ${user.username} has been enabled`
+        target.status === 'active'
+          ? `User ${target.fullName} has been disabled`
+          : `User ${target.fullName} has been enabled`
       );
     }
   };
@@ -42,7 +53,7 @@ export default function UsersManagement() {
   return (
     <div className="flex h-screen bg-gray-50 dark:bg-gray-950">
       <AdminSidebar />
-      
+
       <main className="flex-1 overflow-y-auto pt-[57px] lg:pt-0">
         <div className="p-4 sm:p-6 lg:p-8">
           <div className="mb-8">
@@ -50,11 +61,10 @@ export default function UsersManagement() {
               User Management
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              Manage user accounts and access controls
+              Users who signed in or registered on TestHub
             </p>
           </div>
 
-          {/* Search */}
           <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-6 mb-6">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -68,23 +78,22 @@ export default function UsersManagement() {
             </div>
           </div>
 
-          {/* Users Table */}
           <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full table-auto min-w-max">
                 <thead className="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
                   <tr>
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                      Username
+                      Name
                     </th>
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
                       Email
                     </th>
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                      Last Test
+                      Last Login
                     </th>
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider w-28">
-                      Files Tested
+                      Test Runs
                     </th>
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider w-28">
                       Status
@@ -98,33 +107,35 @@ export default function UsersManagement() {
                   {filteredUsers.map((user) => (
                     <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
-                        {user.username}
+                        {user.fullName}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
                         {user.email}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
-                        {new Date(user.lastTest).toLocaleDateString('en-US', {
+                        {new Date(user.lastLogin).toLocaleDateString('en-US', {
                           month: 'short',
                           day: 'numeric',
-                          year: 'numeric'
+                          year: 'numeric',
                         })}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white text-center">
-                        {user.filesTested}
+                        {runStats.count}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${
-                          user.status === 'active'
-                            ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-                            : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
-                        }`}>
+                        <span
+                          className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${
+                            user.status === 'active'
+                              ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
+                              : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
+                          }`}
+                        >
                           {user.status}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <button
-                          onClick={() => toggleUserStatus(user.id)}
+                          onClick={() => handleToggle(user.id)}
                           className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
                             user.status === 'active'
                               ? 'text-white bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700'
@@ -152,7 +163,9 @@ export default function UsersManagement() {
 
             {filteredUsers.length === 0 && (
               <div className="p-12 text-center">
-                <p className="text-gray-500 dark:text-gray-400">No users found matching your search.</p>
+                <p className="text-gray-500 dark:text-gray-400">
+                  No login records yet. Sign in on the login page to see the user here.
+                </p>
               </div>
             )}
           </div>

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { registerAnalyze } from "./analyze.js";
 
 const app = express();
 app.use(express.json({ limit: "200kb" }));
@@ -135,5 +136,7 @@ app.post("/api/chat", async (req, res) => {
     res.status(502).json({ error: e.message });
   }
 });
+
+registerAnalyze(app, upload);
 
 app.listen(3001, () => console.log("API on :3001"));

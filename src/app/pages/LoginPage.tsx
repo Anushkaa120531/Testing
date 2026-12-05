@@ -1,36 +1,39 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useUser } from '../contexts/UserContext';
 import { TestTube2, User, Shield, CheckCircle2, XCircle, AlertTriangle, Code2, Bug, Play, FileCheck } from 'lucide-react';
 import { ThemeToggle } from '../components/ThemeToggle';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { recordLoginUser } = useUser();
   const [role, setRole] = useState<'user' | 'admin'>('user');
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
 
-  // Admin can only sign in, not sign up
   const canSignUp = role === 'user';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (role === 'user') {
-      navigate('/user');
-    } else {
+    recordLoginUser({
+      fullName: canSignUp && isSignUp ? fullName : undefined,
+      email,
+      role,
+    });
+    if (role === 'admin') {
       navigate('/admin');
+    } else {
+      navigate('/user');
     }
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background Decorative Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {/* Grid Pattern */}
         <div className="absolute inset-0 bg-[linear-gradient(rgba(14,165,233,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(14,165,233,0.05)_1px,transparent_1px)] bg-[size:64px_64px] dark:bg-[linear-gradient(rgba(14,165,233,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(14,165,233,0.1)_1px,transparent_1px)]"></div>
-        
-        {/* Code Snippets Background */}
+
         <div className="absolute top-10 left-10 opacity-10 dark:opacity-5">
           <pre className="text-xs text-gray-700 dark:text-gray-300 font-mono">
 {`function testLogin() {
@@ -40,7 +43,7 @@ export default function LoginPage() {
 }`}
           </pre>
         </div>
-        
+
         <div className="absolute bottom-20 right-20 opacity-10 dark:opacity-5">
           <pre className="text-xs text-gray-700 dark:text-gray-300 font-mono">
 {`✓ All tests passed
@@ -49,7 +52,6 @@ export default function LoginPage() {
           </pre>
         </div>
 
-        {/* Floating Icons */}
         <div className="absolute top-1/4 left-1/4 animate-float">
           <CheckCircle2 className="w-8 h-8 text-green-400 opacity-20" />
         </div>
@@ -71,15 +73,14 @@ export default function LoginPage() {
         <div className="absolute bottom-1/2 right-1/2 animate-float">
           <XCircle className="w-6 h-6 text-orange-400 opacity-20" />
         </div>
-        
-        {/* Test Results Cards */}
+
         <div className="absolute top-32 right-10 bg-white/5 dark:bg-white/5 backdrop-blur-sm rounded-lg p-3 border border-teal-200/20 dark:border-teal-500/20 opacity-30">
           <div className="flex items-center gap-2 text-xs">
             <CheckCircle2 className="w-4 h-4 text-green-500" />
             <span className="text-gray-600 dark:text-gray-300">125 Tests Passed</span>
           </div>
         </div>
-        
+
         <div className="absolute bottom-32 left-10 bg-white/5 dark:bg-white/5 backdrop-blur-sm rounded-lg p-3 border border-blue-200/20 dark:border-blue-500/20 opacity-30">
           <div className="flex items-center gap-2 text-xs">
             <Code2 className="w-4 h-4 text-blue-500" />
@@ -87,29 +88,25 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Circular Gradients */}
         <div className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-teal-300/20 to-transparent dark:from-teal-500/10 rounded-full blur-3xl"></div>
         <div className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-tl from-blue-300/20 to-transparent dark:from-blue-500/10 rounded-full blur-3xl"></div>
       </div>
 
       <div className="w-full max-w-md relative z-10">
-        {/* Logo and Title */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-4">
             <TestTube2 className="w-12 h-12 text-teal-500" />
-            <h1 className="text-4xl font-bold text-gray-900 dark:text-white">SmartTest</h1>
+            <h1 className="text-4xl font-bold text-gray-900 dark:text-white">TestHub</h1>
           </div>
           <p className="text-gray-600 dark:text-gray-400">Professional Software Testing Platform</p>
         </div>
 
-        {/* Login/SignUp Form */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 border border-gray-200 dark:border-gray-700">
           <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
             {canSignUp && isSignUp ? 'Sign Up' : 'Sign In'}
           </h2>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Full Name Field - Only for User Sign Up */}
             {canSignUp && isSignUp && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -120,7 +117,7 @@ export default function LoginPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none transition"
-                  placeholder="John Doe"
+                  placeholder="Anushka Berwal"
                   required
                 />
               </div>
@@ -162,7 +159,6 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Toggle between Sign In and Sign Up - Only for Users */}
           {canSignUp && (
             <div className="mt-4 text-center">
               <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -193,12 +189,11 @@ export default function LoginPage() {
             </div>
           )}
 
-          {/* Role Selection */}
           <div className={`pt-6 border-t border-gray-200 dark:border-gray-700 ${canSignUp ? 'mt-6' : 'mt-4'}`}>
             <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
               By {canSignUp && isSignUp ? 'signing up' : 'signing in'}, I agree to the <a href="#" className="text-teal-600 dark:text-teal-400 hover:underline">Terms & Conditions</a> and have selected my role:
             </p>
-            
+
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
@@ -217,7 +212,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => {
                   setRole('admin');
-                  setIsSignUp(false); // Admin can only sign in
+                  setIsSignUp(false);
                 }}
                 className={`flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 transition-all ${
                   role === 'admin'
@@ -231,7 +226,6 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Theme Toggle */}
           <div className="mt-6 flex justify-center">
             <ThemeToggle />
           </div>

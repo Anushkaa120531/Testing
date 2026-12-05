@@ -1,24 +1,56 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { UserSidebar } from '../../components/UserSidebar';
-import { CheckCircle, XCircle, Search, Calendar } from 'lucide-react';
+import { CheckCircle, XCircle, Search, Calendar, Trash2 } from 'lucide-react';
+import { getRuns, deleteRun, summarize } from '../../lib/testRun';
 
-const reports = [
-  { id: 1, date: '2026-04-10', project: 'E-commerce App', result: 'passed', tests: 37, errors: 3, score: 92 },
-  { id: 2, date: '2026-04-09', project: 'Mobile Dashboard', result: 'failed', tests: 45, errors: 12, score: 67 },
-  { id: 3, date: '2026-04-08', project: 'API Service', result: 'passed', tests: 28, errors: 4, score: 88 },
-  { id: 4, date: '2026-04-07', project: 'React Components', result: 'passed', tests: 52, errors: 3, score: 92 },
-  { id: 5, date: '2026-04-06', project: 'Backend Service', result: 'passed', tests: 31, errors: 2, score: 95 },
-  { id: 6, date: '2026-04-05', project: 'Admin Panel', result: 'failed', tests: 40, errors: 9, score: 73 },
-  { id: 7, date: '2026-04-04', project: 'User Authentication', result: 'passed', tests: 24, errors: 1, score: 96 },
-  { id: 8, date: '2026-04-03', project: 'Payment Integration', result: 'passed', tests: 19, errors: 0, score: 100 },
-];
+type ReportRow = {
+  id: string;
+  date: string;
+  project: string;
+  result: 'passed' | 'failed';
+  tests: number;
+  errors: number;
+  score: number;
+};
 
 export default function Reports() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterDate, setFilterDate] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'passed' | 'failed'>('all');
+  const [reports, setReports] = useState<ReportRow[]>([]);
 
-  const filteredReports = reports.filter(report => {
+  const loadReports = useCallback(() => {
+    const saved: ReportRow[] = getRuns().map((r) => {
+      const s = summarize(r);
+      return {
+        id: r.id,
+        date: (r.date || new Date().toISOString()).slice(0, 10),
+        project: r.project,
+        result: s.result === 'failed' ? 'failed' : 'passed',
+        tests: s.total,
+        errors: r.issues.length,
+        score: s.score,
+      };
+    });
+    setReports(saved);
+  }, []);
+
+  useEffect(() => {
+    loadReports();
+    window.addEventListener('focus', loadReports);
+    window.addEventListener('storage', loadReports);
+    return () => {
+      window.removeEventListener('focus', loadReports);
+      window.removeEventListener('storage', loadReports);
+    };
+  }, [loadReports]);
+
+  const handleDelete = (id: string) => {
+    deleteRun(id);
+    loadReports();
+  };
+
+  const filteredReports = reports.filter((report) => {
     const matchesSearch = report.project.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesDate = filterDate ? report.date === filterDate : true;
     const matchesStatus = filterStatus === 'all' ? true : report.result === filterStatus;
@@ -28,7 +60,7 @@ export default function Reports() {
   return (
     <div className="flex h-screen bg-gray-50 dark:bg-gray-950">
       <UserSidebar />
-      
+
       <main className="flex-1 overflow-y-auto pt-[57px] lg:pt-0">
         <div className="p-4 sm:p-6 lg:p-8">
           <div className="mb-8">
@@ -40,7 +72,6 @@ export default function Reports() {
             </p>
           </div>
 
-          {/* Filters */}
           <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-6 mb-6">
             <div className="flex flex-col md:flex-row gap-4">
               <div className="flex-1 relative">
@@ -97,11 +128,10 @@ export default function Reports() {
             </div>
           </div>
 
-          {/* Reports Table */}
           <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
             {filteredReports.length === 0 ? (
               <div className="p-12 text-center">
-                <p className="text-gray-500 dark:text-gray-400">No reports found matching your filters.</p>
+                <p className="text-gray-500 dark:text-gray-400">No test runs recorded yet. Run a test to see it here.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -126,27 +156,32 @@ export default function Reports() {
                       <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
                         Score
                       </th>
+                      <th className="px-6 py-4 text-right text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
+                        Action
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
                     {filteredReports.map((report) => (
                       <tr key={report.id} className="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
-                          {new Date(report.date).toLocaleDateString('en-US', { 
-                            month: 'short', 
-                            day: 'numeric', 
-                            year: 'numeric' 
+                          {new Date(report.date).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
                           })}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <p className="text-sm font-medium text-gray-900 dark:text-white">{report.project}</p>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${
-                            report.result === 'passed'
-                              ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-                              : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
-                          }`}>
+                          <span
+                            className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${
+                              report.result === 'passed'
+                                ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
+                                : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
+                            }`}
+                          >
                             {report.result === 'passed' ? (
                               <CheckCircle className="w-3 h-3" />
                             ) : (
@@ -173,6 +208,16 @@ export default function Reports() {
                               {report.score}%
                             </span>
                           </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right">
+                          <button
+                            onClick={() => handleDelete(report.id)}
+                            title="Delete report"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            Delete
+                          </button>
                         </td>
                       </tr>
                     ))}
