@@ -26,6 +26,12 @@ export default function TestMonitor() {
   
   // Get testing preferences from navigation state
   const { liveErrorReporting = true, pauseOnError = false } = location.state || {};
+  const sandboxResult = (location.state || {}).sandboxResult as { code?: number; stderr?: string; stdout?: string } | null | undefined;
+  useEffect(() => {
+    if (sandboxResult && sandboxResult.stderr) {
+      window.dispatchEvent(new CustomEvent('test-error', { detail: 'Sandbox run failed (exit code ' + sandboxResult.code + '):\n' + sandboxResult.stderr }));
+    }
+  }, []);
 
   useEffect(() => {
     // Only show error modal if Pause on Error is enabled
@@ -144,6 +150,12 @@ export default function TestMonitor() {
                         <p className="text-xs text-gray-600 dark:text-gray-400">
                           {error.tool} • {error.file}
                         </p>
+                        <button
+                          onClick={() => window.dispatchEvent(new CustomEvent('test-error', { detail: error.tool + ' (' + error.file + '): ' + error.message }))}
+                          className="mt-2 text-xs font-medium text-teal-600 dark:text-teal-400 hover:underline"
+                        >
+                          Ask AI about this error
+                        </button>
                       </div>
                     ))}
                   </div>
