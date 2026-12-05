@@ -18,11 +18,14 @@ export default function UploadProject() {
   const [liveErrorReporting, setLiveErrorReporting] = useState(true);
   const [pauseOnError, setPauseOnError] = useState(false);
   const [fileName, setFileName] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isolated, setIsolated] = useState(false);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       setFileName(file.name);
+      setSelectedFile(file);
       setUploadStep('analyzing');
       setTimeout(() => {
         setUploadStep('configure');
@@ -54,11 +57,34 @@ export default function UploadProject() {
     }
   };
 
-  const handleStartTesting = () => {
+  const [running, setRunning] = useState(false);
+  const [runError, setRunError] = useState('');
+
+  const handleStartTesting = async () => {
+    let sandboxResult: unknown = null;
+    if (isolated && selectedFile) {
+      setRunning(true);
+      setRunError('');
+      try {
+        const form = new FormData();
+        form.append('file', selectedFile);
+        form.append('isolated', 'true');
+        const res = await fetch('/api/run', { method: 'POST', body: form });
+        sandboxResult = await res.json();
+        if (!res.ok) throw new Error((sandboxResult as { error?: string }).error || 'Sandbox run failed');
+      } catch (e) {
+        setRunError((e as Error).message);
+        setRunning(false);
+        return;
+      }
+      setRunning(false);
+    }
     navigate('/user/monitor/demo-project-1', {
       state: {
         liveErrorReporting,
-        pauseOnError
+        pauseOnError,
+        isolated,
+        sandboxResult
       }
     });
   };
@@ -274,11 +300,28 @@ export default function UploadProject() {
                         />
                       </button>
                     </div>
+
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <h3 className="font-medium text-gray-900 dark:text-white mb-1">Run in isolated sandbox (Docker)</h3>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          No internet, so your file data cannot leak
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={isolated}
+                        onChange={(e) => setIsolated(e.target.checked)}
+                        className="mt-1 h-5 w-5 accent-teal-500"
+                      />
+                    </div>
                   </div>
                 </div>
 
+                {runError && <p className="text-sm text-red-500 mb-3">{runError}</p>}
                 <button
                   onClick={handleStartTesting}
+                  disabled={running}
                   className="w-full py-4 px-6 bg-gradient-to-r from-teal-500 to-blue-500 hover:from-teal-600 hover:to-blue-600 text-white rounded-lg font-medium text-lg transition-all transform hover:scale-[1.02] shadow-lg"
                 >
                   Start Testing
